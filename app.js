@@ -1,6 +1,11 @@
-// Meus Gastos — salva os registros no navegador (localStorage) e exporta CSV
-// compatível com a planilha modelo-planilha.csv que acompanha esta pasta.
+// Meus Gastos — registros no navegador (localStorage) + planilha do projeto.
+// A planilha gastos.csv do repositório é a fonte durável: o site lê ela ao
+// abrir e soma com os registros deste aparelho. Registrar aqui no chat (Caju)
+// grava direto na planilha; registrar no site grava neste aparelho e sai no
+// Exportar CSV, que é o arquivo completo para subir ao repositório.
 const CHAVE = "meus-gastos-v1";
+const URL_PLANILHA = "gastos.csv";
+let planilha = [];
 const form = document.getElementById("formGasto");
 const listaEl = document.getElementById("lista");
 const totaisEl = document.getElementById("totaisCategoria");
@@ -40,6 +45,42 @@ function salvar(gastos) {
   localStorage.setItem(CHAVE, JSON.stringify(gastos));
 }
 
+// Lê a planilha gastos.csv do projeto (mesma origem no GitHub Pages).
+// Formato: data;descricao;categoria;valor;forma_pagamento — valor com vírgula.
+function parseCSV(texto) {
+  const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim() !== "");
+  if (linhas.length < 2) return [];
+  return linhas.slice(1).map((linha, i) => {
+    const partes = linha.match(/"[^"]*"|[^;]+/g) || [];
+    const limpo = (s) => (s || "").replace(/^"|"$/g, "").replace(/""/g, '"').trim();
+    return {
+      id: "planilha-" + i,
+      data: limpo(partes[0]),
+      descricao: limpo(partes[1]),
+      categoria: limpo(partes[2]) || "Outros",
+      valor: parseFloat(limpo(partes[3]).replace(",", ".")) || 0,
+      pagamento: limpo(partes[4]) || "Pix",
+      origem: "planilha",
+    };
+  }).filter((g) => /^\d{4}-\d{2}-\d{2}$/.test(g.data) && g.descricao && g.valor > 0);
+}
+
+async function carregarPlanilha() {
+  try {
+    const resp = await fetch(URL_PLANILHA, { cache: "no-store" });
+    if (!resp.ok) return [];
+    return parseCSV(await resp.text());
+  } catch { return []; }
+}
+
+// Junta planilha + aparelho, sem duplicar o mesmo gasto nos dois lados.
+function todosGastos() {
+  const locais = carregar();
+  const vistos = new Set(locais.map((g) => g.data + "|" + g.descricao + "|" + g.valor));
+  const daPlanilha = planilha.filter((g) => !vistos.has(g.data + "|" + g.descricao + "|" + g.valor));
+  return locais.concat(daPlanilha);
+}
+
 function brl(v) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
@@ -50,7 +91,7 @@ function dataBR(iso) {
 }
 
 function render() {
-  const gastos = carregar();
+  const gastos = todosGastos();
   const mesAtual = hojeISO().slice(0, 7);
   const doMes = gastos.filter((g) => g.data.startsWith(mesAtual));
   const total = doMes.reduce((s, g) => s + g.valor, 0);
@@ -71,9 +112,9 @@ function render() {
   listaEl.innerHTML = recentes.length
     ? recentes.map((g) =>
         "<li><div><div class='desc'>" + escapeHtml(g.descricao) + "</div>" +
-        "<div class='meta'>" + dataBR(g.data) + " · " + g.categoria + " · " + g.pagamento + "</div></div>" +
+        "<div class='meta'>" + dataBR(g.data) + " · " + g.categoria + " · " + g.pagamento + (g.origem === "planilha" ? " · planilha" : "") + "</div></div>" +
         "<span class='valor'>" + brl(g.valor) + "</span>" +
-        "<button type='button' data-excluir='" + g.id + "' aria-label='Excluir'>✕</button></li>"
+        (g.origem === "planilha" ? "" : "<button type='button' data-excluir='" + g.id + "' aria-label='Excluir'>✕</button>") + "</li>"
       ).join("")
     : "<li class='empty'>Nenhum registro ainda — o primeiro leva menos de 10 segundos.</li>";
 }
@@ -117,7 +158,7 @@ listaEl.addEventListener("click", (e) => {
 });
 
 document.getElementById("exportar").addEventListener("click", () => {
-  const gastos = carregar();
+  const gastos = todosGastos();
   const linhas = ["data;descricao;categoria;valor;forma_pagamento"];
   [...gastos].sort((a, b) => a.data.localeCompare(b.data)).forEach((g) => {
     linhas.push([g.data, '"' + g.descricao.replace(/"/g, '""') + '"', g.categoria, String(g.valor).replace(".", ","), g.pagamento].join(";"));
@@ -132,3 +173,4 @@ document.getElementById("exportar").addEventListener("click", () => {
 
 document.getElementById("data").value = hojeISO();
 render();
+carregarPlanilha().then((p) => { planilha = p; render(); });
