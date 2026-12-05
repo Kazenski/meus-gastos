@@ -171,6 +171,41 @@ document.getElementById("exportar").addEventListener("click", () => {
   URL.revokeObjectURL(a.href);
 });
 
+// Atalho (Siri / app Atalhos): o site aceita os dados na URL e registra sozinho.
+// Exemplo: ?descricao=Almoço&valor=32,50&data=2026-12-05&categoria=Alimentação&pagamento=Pix
+// Só descricao e valor são obrigatórios; data usa hoje, pagamento usa Pix.
+const CATEGORIAS_VALIDAS = ["Alimentação", "Mercado", "Transporte", "Moradia", "Saúde", "Educação", "Lazer", "Assinaturas", "Outros"];
+const PAGAMENTOS_VALIDOS = ["Pix", "Cartão de crédito", "Cartão de débito", "Dinheiro", "Boleto"];
+
+function registrarViaURL() {
+  const params = new URLSearchParams(location.search);
+  const descricao = (params.get("descricao") || "").trim();
+  const valorTexto = (params.get("valor") || "").replace(",", ".").trim();
+  const valor = parseFloat(valorTexto);
+  if (!descricao || !valorTexto || isNaN(valor) || valor <= 0) return false;
+  const data = /^\d{4}-\d{2}-\d{2}$/.test(params.get("data") || "") ? params.get("data") : hojeISO();
+  const categoria = CATEGORIAS_VALIDAS.includes(params.get("categoria")) ? params.get("categoria") : "Outros";
+  const pagamentoURL = PAGAMENTOS_VALIDOS.includes(params.get("pagamento")) ? params.get("pagamento") : "Pix";
+  const gastos = carregar();
+  gastos.push({
+    id: Date.now(),
+    descricao: descricao.slice(0, 120),
+    valor: Math.round(valor * 100) / 100,
+    data: data,
+    categoria: categoria,
+    pagamento: pagamentoURL,
+  });
+  salvar(gastos);
+  history.replaceState(null, "", location.pathname);
+  return true;
+}
+
 document.getElementById("data").value = hojeISO();
+const veioDoAtalho = registrarViaURL();
 render();
+if (veioDoAtalho) {
+  savedMsg.textContent = "✓ Gasto registrado via atalho!";
+  savedMsg.hidden = false;
+  setTimeout(() => { savedMsg.hidden = true; }, 3000);
+}
 carregarPlanilha().then((p) => { planilha = p; render(); });
