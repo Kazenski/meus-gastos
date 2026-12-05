@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Meus Gastos">
+  <meta name="theme-color" content="#0b3d2e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+  <title>Meus Gastos — Registro rápido</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>💰 Meus Gastos</h1>
+      <p class="subtitle">Registre em segundos, direto do iPhone.</p>
+    </header>
+
+    <section class="totals" aria-label="Totais do mês">
+      <div class="total-card">
+        <span>Total no mês</span>
+        <strong id="totalMes">R$ 0,00</strong>
+        <span class="mes" id="mesAtual"></span>
+      </div>
+      <div class="total-card light">
+        <span>Registros no mês</span>
+        <strong id="qtdMes">0</strong>
+      </div>
+    </section>
+
+    <form id="formGasto" autocomplete="off">
+      <label>
+        O que você gastou?
+        <input type="text" id="descricao" placeholder="Ex.: Almoço, Uber, mercado" required maxlength="120">
+      </label>
+
+      <div class="row">
+        <label>
+          Valor (R$)
+          <input type="number" id="valor" inputmode="decimal" step="0.01" min="0.01" placeholder="0,00" required>
+        </label>
+        <label>
+          Data
+          <input type="date" id="data" required>
+        </label>
+      </div>
+
+      <label>
+        Categoria
+        <select id="categoria">
+          <option>Alimentação</option>
+          <option>Mercado</option>
+          <option>Transporte</option>
+          <option>Moradia</option>
+          <option>Saúde</option>
+          <option>Educação</option>
+          <option>Lazer</option>
+          <option>Assinaturas</option>
+          <option>Outros</option>
+        </select>
+      </label>
+
+      <fieldset class="pagamento">
+        <legend>Forma de pagamento</legend>
+        <div class="chips" id="pagamentoChips">
+          <button type="button" data-pagamento="Pix" class="chip active">Pix</button>
+          <button type="button" data-pagamento="Cartão de crédito" class="chip">Crédito</button>
+          <button type="button" data-pagamento="Cartão de débito" class="chip">Débito</button>
+          <button type="button" data-pagamento="Dinheiro" class="chip">Dinheiro</button>
+          <button type="button" data-pagamento="Boleto" class="chip">Boleto</button>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn-primary">Registrar gasto</button>
+      <p class="saved" id="savedMsg" hidden>✓ Gasto registrado!</p>
+    </form>
+
+    <section>
+      <h2>Por categoria — este mês</h2>
+      <ul id="totaisCategoria" class="categorias"></ul>
+    </section>
+
+    <section>
+      <div class="list-head">
+        <h2>Últimos registros</h2>
+        <button type="button" id="exportar" class="btn-secondary">Exportar CSV</button>
+      </div>
+      <ul id="lista" class="lista"></ul>
+      <p class="hint">O CSV abre na planilha com as colunas data, descrição, categoria, valor e forma de pagamento. Os dados ficam salvos só neste aparelho, no navegador.</p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
